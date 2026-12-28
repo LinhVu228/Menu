@@ -288,51 +288,35 @@ function chooseCarb(carb) {
   document.getElementById('confirmButton').disabled = false;
 }
 
-async function submitOrder() {
-  const button = document.getElementById('confirmButton');
-  const status = document.getElementById('sendStatus');
+function submitOrder() {
   if (!selection.sauce || !selection.protein || !selection.carb) return;
+  document.getElementById('confirmButton').disabled = true;
 
-  button.disabled = true;
-  status.className = 'status';
-  status.textContent = 'Sending your order to the chef…';
+  // send the email in the background
+  fetch(EMAIL_ENDPOINT, {
+    method: 'POST',
+    keepalive: true,
+    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+    body: JSON.stringify({
+      _subject: 'A new dinner order has arrived 🍝',
+      _template: 'table',
+      sauce: selection.sauce,
+      protein: selection.protein,
+      carb_choice: selection.carb,
+      submitted_at: new Date().toLocaleString()
+    })
+  }).catch(error => console.error(error));
 
-  const payload = {
-    _subject: 'A new dinner order has arrived 🍝',
-    _template: 'table',
-    sauce: selection.sauce,
-    protein: selection.protein,
-    carb_choice: selection.carb,
-    submitted_at: new Date().toLocaleString(),
-    message: `Dinner choice: ${selection.sauce} sauce, ${selection.protein}, ${selection.carb}.`
-  };
-
-  try {
-    const response = await fetch(EMAIL_ENDPOINT, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-      body: JSON.stringify(payload)
-    });
-    const result = await response.json();
-    if (!response.ok || result.success === 'false' || result.success === false) {
-      throw new Error(result.message || 'The email service did not accept the order.');
-    }
-
-    document.getElementById('receipt').innerHTML = `
-      <div class="receipt-row">🥣 <strong>Sauce:</strong> ${escapeHTML(selection.sauce)}</div>
-      <div class="receipt-row">🍗 <strong>Protein:</strong> ${escapeHTML(selection.protein)}</div>
-      <div class="receipt-row">🥖 <strong>Carbs:</strong> ${escapeHTML(selection.carb)}</div>`;
-    showCarbPhoto('finalPhoto');
-    document.getElementById('verdict').textContent = selection.carb === 'Garlic bread'
-      ? 'Plot twist alert: GARLIC BREAD!!!'
-      : 'Pasta stays. consistency noted 🫡';
-    goToStep(4);
-  } catch (error) {
-    console.error(error);
-    status.className = 'status error';
-    status.textContent = 'Hmm, the order could not be sent. Please try again in a moment.';
-    button.disabled = false;
-  }
+  // show the order straight away
+  document.getElementById('receipt').innerHTML = `
+    <div class="receipt-row">🥣 <strong>Sauce:</strong> ${escapeHTML(selection.sauce)}</div>
+    <div class="receipt-row">🍗 <strong>Protein:</strong> ${escapeHTML(selection.protein)}</div>
+    <div class="receipt-row">🥖 <strong>Carbs:</strong> ${escapeHTML(selection.carb)}</div>`;
+  showCarbPhoto('finalPhoto');
+  document.getElementById('verdict').textContent = selection.carb === 'Garlic bread'
+    ? 'Plot twist: garlic bread 🤓'
+    : 'Pasta stays. Loyalty noted 🫡';
+  goToStep(4);
 }
 
 function escapeHTML(value) {
