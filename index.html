@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#f6efdc">
+<title>A tiny dinner</title>
+<style>
+  :root {
+    --paper: #fbf5e6;
+    --paper-deep: #f0e5ca;
+    --ink: #354b37;
+    --ink-soft: #66745b;
+    --moss: #71845d;
+    --sage: #e5ead9;
+    --rust: #b66d4c;
+    --gold: #d3aa62;
+    --line: #ded0ae;
+    --white: #fffdf6;
+    --shadow: 0 16px 45px rgba(67, 68, 42, .12);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    padding: 28px 16px 50px;
+    color: #393d30;
+    background:
+      radial-gradient(ellipse at 10% 10%, rgba(201, 211, 170, .42), transparent 28%),
+      radial-gradient(ellipse at 90% 85%, rgba(220, 187, 128, .25), transparent 30%),
+      var(--paper);
+    font-family: Georgia, 'Times New Roman', serif;
+  }
+  button { font: inherit; }
+  .page { width: min(760px, 100%); margin: 0 auto; }
+  .top-note { text-align: center; color: var(--rust); font: 700 10px/1.5 Arial, sans-serif; letter-spacing: 3px; text-transform: uppercase; }
+  header { text-align: center; margin: 12px auto 22px; }
+  h1 { margin: 0; color: var(--ink); font-size: clamp(38px, 8vw, 58px); line-height: 1.05; font-weight: 500; }
+  .subtitle { color: #77745f; font: italic 15px/1.6 Georgia, serif; margin-top: 10px; }
+  .sprig { color: var(--moss); font-size: 24px; letter-spacing: 8px; margin-top: 8px; }
+  .progress { display:flex; gap:8px; max-width:350px; margin: 24px auto 22px; }
+  .progress span { height: 5px; flex:1; border-radius: 20px; background:#e3dac5; }
+  .progress span.active { background:var(--moss); }
+  .panel {
+    background: rgba(255,253,246,.9);
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    padding: clamp(20px, 5vw, 34px);
+    box-shadow: var(--shadow);
+    position: relative;
+    overflow: hidden;
+  }
+  .panel:before, .panel:after { content:'✿'; position:absolute; color:#b9c49c; opacity:.5; font-size:25px; pointer-events:none; }
+  .panel:before { top:12px; left:16px; }
+  .panel:after { bottom:10px; right:17px; }
+  .step { display:none; animation:appear .28s ease both; }
+  .step.active { display:block; }
+  @keyframes appear { from {opacity:0; transform:translateY(7px)} to {opacity:1; transform:none} }
+  .step-label { text-align:center; color:var(--rust); font:700 10px Arial,sans-serif; text-transform:uppercase; letter-spacing:2px; margin-bottom:8px; }
+  h2 { color:var(--ink); font-size:clamp(27px, 6vw, 36px); font-weight:500; text-align:center; margin:0 0 7px; }
+  .instruction { text-align:center; color:#77745f; font:italic 14px/1.6 Georgia,serif; margin:0 0 23px; }
+  .cards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:15px; max-width:590px; margin:0 auto; }
+  .cards.sauce-cards { max-width:500px; }
+  .choice {
+    appearance:none; border:2px solid #e6dcc7; background:#fffdf7; border-radius:17px; padding:0; overflow:hidden;
+    text-align:center; color:inherit; cursor:pointer; transition:transform .18s,border-color .18s,box-shadow .18s;
+  }
+  .choice:hover { transform:translateY(-3px); border-color:#aab795; }
+  .choice.selected { border-color:var(--ink); box-shadow:0 0 0 3px #e6eadb; }
+  .dish-photo { display:block; width:100%; max-width:420px; margin:20px auto 0; border-radius:17px; }
+  .dish-photo[hidden] { display:none; }
+  .choice-body { padding:12px 14px 13px; }
+  .choice-title { display:block; color:var(--ink); font-size:19px; margin-bottom:4px; }
+  .selected-note { display:block; min-height:15px; margin-top:7px; color:var(--rust); font:700 10px Arial,sans-serif; letter-spacing:1px; text-transform:uppercase; }
+  .nav { display:flex; justify-content:center; gap:10px; margin-top:25px; flex-wrap:wrap; }
+  .btn { border:0; border-radius:999px; padding:13px 23px; cursor:pointer; font:700 13px Arial,sans-serif; transition:transform .15s,background .15s; }
+  .btn:hover:not(:disabled) { transform:translateY(-2px); }
+  .btn.primary { color:#fffdf6; background:var(--ink); }
+  .btn.secondary { color:var(--ink); background:#eee8d8; }
+  .btn:disabled { opacity:.4; cursor:not-allowed; }
+  .hint { text-align:center; color:#96907d; font:11px Arial,sans-serif; margin-top:14px; }
+  .bread-box { text-align:center; max-width:560px; margin:auto; }
+  .bread-art { font-size:58px; margin:0 0 8px; }
+  .bread-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:13px; max-width:440px; margin:22px auto 0; }
+  .bread-choice { border:2px solid #e6dcc7; border-radius:17px; padding:17px 12px; background:#fffdf7; color:var(--ink); cursor:pointer; }
+  .bread-choice.selected { border-color:var(--ink); background:var(--sage); box-shadow:0 0 0 3px #e6eadb; }
+  .bread-emoji { display:block; font-size:36px; margin-bottom:7px; }
+  .bread-name { display:block; font-size:17px; }
+  .result { max-width:530px; margin:auto; text-align:center; }
+  .result-art { font-size:52px; }
+  .receipt { background:#f7f0df; border:1px dashed #cbb98e; border-radius:15px; padding:16px 20px; text-align:left; margin:20px auto; }
+  .receipt-row { padding:9px 0; border-bottom:1px solid #e5dac0; font:14px/1.5 Arial,sans-serif; }
+  .receipt-row:last-child { border:0; }
+  .receipt-row strong { color:var(--ink); }
+  .chef-note { color:var(--rust); font:italic 19px Georgia,serif; margin:18px 0 8px; }
+  .status { min-height:20px; margin-top:14px; color:var(--ink-soft); font:12px/1.5 Arial,sans-serif; }
+  .status.error { color:#a34332; }
+  .status.success { color:#456b45; }
+  footer { text-align:center; color:#9a927c; font:11px Arial,sans-serif; margin:22px 0 0; }
+  @media(max-width:520px) {
+    body { padding:20px 12px 35px; }
+    .panel { padding:25px 15px; }
+    .cards { gap:10px; }
+    .choice-body { padding:10px; }
+    .choice-title { font-size:17px; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header>
+    <h1>What's for dinner?</h1>
+    <div class="sprig">❧ ✿ ❧</div>
+  </header>
+
+  <div class="progress" aria-label="Menu progress">
+    <span id="bar1" class="active"></span><span id="bar2"></span><span id="bar3"></span>
+  </div>
+
+  <div class="panel">
+    <!-- STEP 1: SAUCE -->
+    <section class="step active" id="step1">
+      <div class="step-label">Step 1 of 3</div>
+      <h2>Choose your sauce</h2>
+      <div class="cards sauce-cards">
+        <button class="choice" id="tomatoOption" type="button" onclick="chooseSauce('Tomato-based')">
+          <span class="choice-body"><span class="choice-title">Tomato-based</span><span class="selected-note" id="note-tomato"></span></span>
+        </button>
+        <button class="choice" id="creamyOption" type="button" onclick="chooseSauce('Cream-based')">
+          <span class="choice-body"><span class="choice-title">Cream-based</span><span class="selected-note" id="note-creamy"></span></span>
+        </button>
+      </div>
+      <div class="nav"><button class="btn primary" id="nextSauce" onclick="goToStep(2)" disabled>Next: protein →</button></div>
+    </section>
+
+    <!-- STEP 2: PROTEIN -->
+    <section class="step" id="step2">
+      <div class="step-label">Step 2 of 3</div>
+      <h2>Choose your protein</h2>
+      <p class="instruction">Now, what would you like on top? (no puns intended)</p>
+      <div class="cards" id="proteinCards"></div>
+      <img id="dishPhoto" class="dish-photo" alt="" hidden>
+      <div class="nav">
+        <button class="btn secondary" onclick="goToStep(1)">← Back</button>
+        <button class="btn primary" id="nextProtein" onclick="goToStep(3)" disabled>One last thing →</button>
+      </div>
+    </section>
+
+    <!-- STEP 3: GARLIC BREAD -->
+    <section class="step" id="step3">
+      <div class="bread-box">
+        <div class="bread-art">🥖</div>
+        <div class="step-label">Step 3 of 3</div>
+        <h2>Wait a min!</h2>
+        <p class="instruction">Do you want to switch carbs to garlic bread? 🤓</p>
+        <div class="bread-options">
+          <button class="bread-choice" id="pastaChoice" onclick="chooseCarb('Pasta')" type="button"><span class="bread-emoji">🍝</span><span class="bread-name">Keep pasta</span></button>
+          <button class="bread-choice" id="garlicChoice" onclick="chooseCarb('Garlic bread')" type="button"><span class="bread-emoji">🥖</span><span class="bread-name">Garlic bread!</span></button>
+        </div>
+        <img id="carbPhoto" class="dish-photo" alt="" hidden>
+        <div class="nav">
+          <button class="btn secondary" onclick="goToStep(2)">← Back</button>
+          <button class="btn primary" id="confirmButton" onclick="submitOrder()" disabled>Confirm my dinner ♡</button>
+        </div>
+        <div class="status" id="sendStatus" role="status" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- FINAL RECEIPT -->
+    <section class="step" id="step4">
+      <div class="result">
+        <div class="result-art">🍽️</div>
+        <div class="step-label">Order confirmed</div>
+        <h2>Your dinner</h2>
+        <img id="finalPhoto" class="dish-photo" alt="">
+        <p class="instruction" id="verdict"></p>
+        <div class="receipt" id="receipt"></div>
+        <div class="chef-note">Chef will take it from here ʕ•ᴥ•ʔ</div>
+        <p class="instruction">See you soon ♡</p>
+      </div>
+    </section>
+  </div>
+
+  <footer>♡</footer>
+</main>
+
+<script>
+// ===== YOUR PHOTOS: upload the 4 .jpg files next to index.html.
+// Change only the names inside the quotes. Capital letters matter.
+const PHOTOS = {
+  tomatoChicken:   'tomato-chicken.jpg',
+  tomatoMeatballs: 'tomato-meatballs.jpg',
+  creamySalmon:    'creamy-salmon.jpg',
+  creamyChicken:   'creamy-chicken.jpg',
+  garlicBread:     'garlic-bread.jpg'
+};
+// The email address is the recipient for the order notification.
+// FormSubmit sends the first submission as an activation request.
+const EMAIL_ENDPOINT = 'https://formsubmit.co/ajax/hana.lee.2k1@gmail.com';
+
+const selection = { sauce: null, protein: null, carb: null };
+
+const proteinOptions = {
+  'Tomato-based': [
+    { name: 'Chicken', image: PHOTOS.tomatoChicken },
+    { name: 'Meatballs', image: PHOTOS.tomatoMeatballs }
+  ],
+  'Cream-based': [
+    { name: 'Salmon', image: PHOTOS.creamySalmon },
+    { name: 'Chicken', image: PHOTOS.creamyChicken }
+  ]
+};
+
+function goToStep(number) {
+  if (number === 3 && selection.carb) showCarbPhoto('carbPhoto');
+  document.querySelectorAll('.step').forEach(section => section.classList.remove('active'));
+  document.getElementById('step' + number).classList.add('active');
+  document.querySelectorAll('.progress span').forEach((bar, index) => {
+    bar.classList.toggle('active', index < Math.min(number, 3));
+  });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function chooseSauce(sauce) {
+  selection.sauce = sauce;
+  selection.protein = null;
+  document.getElementById('tomatoOption').classList.toggle('selected', sauce === 'Tomato-based');
+  document.getElementById('creamyOption').classList.toggle('selected', sauce === 'Cream-based');
+  document.getElementById('note-tomato').textContent = sauce === 'Tomato-based' ? '✓ Selected' : '';
+  document.getElementById('note-creamy').textContent = sauce === 'Cream-based' ? '✓ Selected' : '';
+  document.getElementById('nextSauce').disabled = false;
+  renderProteinOptions();
+}
+
+function renderProteinOptions() {
+  const container = document.getElementById('proteinCards');
+  container.innerHTML = '';
+  document.getElementById('dishPhoto').hidden = true;
+  proteinOptions[selection.sauce].forEach(option => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'choice';
+    button.id = 'protein-' + option.name.toLowerCase();
+    button.innerHTML = `
+      <span class="choice-body">
+        <span class="choice-title">${option.name}</span>
+        
+        <span class="selected-note" id="protein-note-${option.name.toLowerCase()}"></span>
+      </span>`;
+    button.addEventListener('click', () => chooseProtein(option.name));
+    container.appendChild(button);
+  });
+  document.getElementById('nextProtein').disabled = true;
+}
+
+function chooseProtein(protein) {
+  selection.protein = protein;
+  document.querySelectorAll('#proteinCards .choice').forEach(card => {
+    card.classList.remove('selected');
+    const note = card.querySelector('.selected-note');
+    if (note) note.textContent = '';
+  });
+  const selected = document.getElementById('protein-' + protein.toLowerCase());
+  selected.classList.add('selected');
+  const dish = proteinOptions[selection.sauce].find(option => option.name === protein);
+  const photo = document.getElementById('dishPhoto');
+  photo.src = dish.image;
+  photo.alt = selection.sauce + ' pasta with ' + protein;
+  photo.hidden = false;
+  selected.querySelector('.selected-note').textContent = '✓ Selected';
+  document.getElementById('nextProtein').disabled = false;
+}
+
+function showCarbPhoto(id) {
+  const photo = document.getElementById(id);
+  const dish = proteinOptions[selection.sauce].find(option => option.name === selection.protein);
+  const garlic = selection.carb === 'Garlic bread';
+  photo.src = garlic ? PHOTOS.garlicBread : dish.image;
+  photo.alt = garlic ? 'Garlic bread' : selection.sauce + ' pasta with ' + selection.protein;
+  photo.hidden = false;
+}
+
+function chooseCarb(carb) {
+  selection.carb = carb;
+  showCarbPhoto('carbPhoto');
+  document.getElementById('pastaChoice').classList.toggle('selected', carb === 'Pasta');
+  document.getElementById('garlicChoice').classList.toggle('selected', carb === 'Garlic bread');
+  document.getElementById('confirmButton').disabled = false;
+}
+
+async function submitOrder() {
+  const button = document.getElementById('confirmButton');
+  const status = document.getElementById('sendStatus');
+  if (!selection.sauce || !selection.protein || !selection.carb) return;
+
+  button.disabled = true;
+  status.className = 'status';
+  status.textContent = 'Sending your order to the chef…';
+
+  const payload = {
+    _subject: 'A new dinner order has arrived 🍝',
+    _template: 'table',
+    sauce: selection.sauce,
+    protein: selection.protein,
+    carb_choice: selection.carb,
+    submitted_at: new Date().toLocaleString(),
+    message: `Dinner choice: ${selection.sauce} sauce, ${selection.protein}, ${selection.carb}.`
+  };
+
+  try {
+    const response = await fetch(EMAIL_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const result = await response.json();
+    if (!response.ok || result.success === 'false' || result.success === false) {
+      throw new Error(result.message || 'The email service did not accept the order.');
+    }
+
+    document.getElementById('receipt').innerHTML = `
+      <div class="receipt-row">🥣 <strong>Sauce:</strong> ${escapeHTML(selection.sauce)}</div>
+      <div class="receipt-row">🍗 <strong>Protein:</strong> ${escapeHTML(selection.protein)}</div>
+      <div class="receipt-row">🥖 <strong>Carbs:</strong> ${escapeHTML(selection.carb)}</div>`;
+    showCarbPhoto('finalPhoto');
+    document.getElementById('verdict').textContent = selection.carb === 'Garlic bread'
+      ? 'Plot twist alert: GARLIC BREAD!!!'
+      : 'Pasta stays. consistency noted 🫡';
+    goToStep(4);
+  } catch (error) {
+    console.error(error);
+    status.className = 'status error';
+    status.textContent = 'Hmm, the order could not be sent. Please try again in a moment.';
+    button.disabled = false;
+  }
+}
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
+  })[char]);
+}
+</script>
+</body>
+</html>
